@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: smarthire
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/smarthire
+    username: smarthire_user
+    password: smarthire_pass
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000
+
+  # Kafka topics
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: smarthire-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.smarthire.*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  # Spring AI — only for pgvector + embeddings
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      embedding:
+        options:
+          model: text-embedding-3-small
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1536
+        initialize-schema: true
+
+# LangChain4j — agent model config (separate from Spring AI)
+langchain4j:
+  openai:
+    api-key: ${OPENAI_API_KEY}
+    model-name: gpt-4o-mini
+    temperature: 0.1    # low: consistent, rational agent decisions
+    max-tokens: 2000
+
+# Kafka topic names
+smarthire:
+  kafka:
+    topics:
+      resume-uploaded: resume-uploaded-events
+      evaluation-complete: evaluation-complete-events
+      evaluation-failed: evaluation-failed-events
+
+resilience4j:
+  ratelimiter:
+    instances:
+      llm-api:
+        limit-for-period: 50
+        limit-refresh-period: 1m
+        timeout-duration: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
