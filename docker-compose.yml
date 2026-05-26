@@ -1,0 +1,49 @@
+version: '3.8'
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: smarthire-postgres
+    environment:
+      POSTGRES_DB: smarthire
+      POSTGRES_USER: smarthire_user
+      POSTGRES_PASSWORD: smarthire_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smarthire_user -d smarthire"]
+      interval: 10s
+      retries: 5
+
+  # Kafka + Zookeeper — async AI pipeline
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: smarthire-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: smarthire-kafka
+    depends_on: [zookeeper]
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  redis:
+    image: redis:7-alpine
+    container_name: smarthire-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
